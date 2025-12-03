@@ -1,0 +1,230 @@
+﻿@page
+@model ML_2025.Pages.IndexModel
+@using ML_2025.Models
+@{
+    ViewData["Title"] = "Organizador de Tarefas Inteligente";
+
+    string DiaLabel(DayOfWeek d) => d switch
+    {
+        DayOfWeek.Monday => "Segunda",
+        DayOfWeek.Tuesday => "Terça",
+        DayOfWeek.Wednesday => "Quarta",
+        DayOfWeek.Thursday => "Quinta",
+        DayOfWeek.Friday => "Sexta",
+        DayOfWeek.Saturday => "Sábado",
+        DayOfWeek.Sunday => "Domingo",
+        _ => d.ToString()
+    };
+
+    string PriorityBadgeClass(TaskPriority p) => p switch
+    {
+        TaskPriority.Alta => "badge-priority-alta",
+        TaskPriority.Media => "badge-priority-media",
+        TaskPriority.Baixa => "badge-priority-baixa",
+        _ => ""
+    };
+
+    string PriorityText(TaskPriority p) => p switch
+    {
+        TaskPriority.Alta => "Alta",
+        TaskPriority.Media => "Média",
+        TaskPriority.Baixa => "Baixa",
+        _ => "Desconhecida"
+    };
+}
+
+<style>
+    body {
+        background: #f9fafb;
+        color: #111;
+    }
+
+    .card-glass {
+        background: #ffffffcc;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+        border: 1px solid #e5e7eb;
+    }
+
+    textarea, input, select {
+        background: #fff !important;
+        color: #111 !important;
+        border-color: #d1d5db !important;
+    }
+
+    .pill {
+        padding: 4px 8px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #111;
+    }
+
+    .task-item {
+        background: #f3f4f6;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .badge-priority-alta {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .badge-priority-media {
+        background: #fef9c3;
+        color: #b45309;
+    }
+
+    .badge-priority-baixa {
+        background: #dcfce7;
+        color: #15803d;
+    }
+</style>
+
+<div class="row mb-4">
+    <div class="col-lg-5 mb-3">
+        <div class="card card-glass p-4">
+            <h2 class="h4 mb-3">Adicionar tarefa inteligente</h2>
+            <p class="text-muted" style="font-size: 0.9rem;">
+                A IA analisa a descrição para prever a **prioridade** e a organiza no dia mais leve da semana. Use `---` para separar múltiplas tarefas.
+            </p>
+
+            <form method="post" asp-page-handler="Add">
+                <div class="mb-3">
+                    <label class="form-label">Descrição da tarefa</label>
+                    <textarea class="form-control"
+                              name="TaskText"
+                              rows="4"
+                              placeholder="Ex: Terminar trabalho para entregar amanhã, muito importante. --- Ligar para o cliente na sexta.">@Model.TaskText</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    Adicionar Tarefa
+                </button>
+            </form>
+
+            @if (Model.HasPrediction)
+            {
+                var prioridadePrevista = Model.LastPrediction!.PredictedLabel;
+
+                var confianca = ML_2025.Pages.IndexModel.Tasks.LastOrDefault()?.SentimentProbability * 100 ?? 0;
+
+                <hr class="my-3" />
+
+                <div class="alert alert-info py-2" style="font-size: 0.9rem;">
+                    **Resultado da IA:** Prioridade prevista como **@prioridadePrevista** (Confiança: @confianca.ToString("0.00")%)
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7 mb-3">
+        <div class="card card-glass p-4">
+            <h2 class="h4 mb-3">Resumo da semana (Organização de Rotina)</h2>
+            <hr />
+
+            <div style="font-size: 0.9rem;">
+
+                @foreach (var day in Model.OrderedDays.Where(d => Model.TasksByDay.ContainsKey(d) && Model.TasksByDay[d].Any()))
+                {
+                    var tasks = Model.TasksByDay[day];
+
+                    <div class="mb-3">
+                        <strong>@DiaLabel(day)</strong> — @tasks.Count tarefa(s) ativas:
+                        <ul style="margin: 5px 0 0 15px; font-size: 0.85rem;">
+                            @{
+                                var alta = tasks.Count(t => t.Priority == TaskPriority.Alta);
+                                var media = tasks.Count(t => t.Priority == TaskPriority.Media);
+                                var baixa = tasks.Count(t => t.Priority == TaskPriority.Baixa);
+                            }
+
+                            @if (alta > 0)
+                            {
+                                <li><span class="pill badge-priority-alta">@alta</span> Alta(s)</li>
+                            }
+                            @if (media > 0)
+                            {
+                                <li><span class="pill badge-priority-media">@media</span> Média(s)</li>
+                            }
+                            @if (baixa > 0)
+                            {
+                                <li><span class="pill badge-priority-baixa">@baixa</span> Baixa(s)</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="row">
+
+    @foreach (var day in Model.OrderedDays)
+    {
+        var tasks = Model.TasksByDay.ContainsKey(day)
+        ? Model.TasksByDay[day]
+        : new List<TaskItem>();
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card card-glass p-3 h-100 d-flex flex-column">
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-semibold">@DiaLabel(day)</h5>
+                    <div class="pill" style="background: #e5e7eb;">
+                        @tasks.Count
+                    </div>
+                </div>
+                <hr style="margin-top:0;" />
+
+                @if (!tasks.Any())
+                {
+                    <div class="text-muted" style="font-size: 0.8rem;">
+                        Dia livre!
+                    </div>
+                }
+                else
+                {
+                    <div class="flex-grow-1" style="font-size: 0.8rem;">
+                        @foreach (var t in tasks)
+                        {
+                            var badgeClass = PriorityBadgeClass(t.Priority);
+
+                            <div class="task-item mb-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div style="font-weight: 500;">@t.Description</div>
+                                    <span class="pill @badgeClass">
+                                        @PriorityText(t.Priority)
+                                    </span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.7rem;">
+                                    Criada: @t.CreatedAt.ToString("dd/MM HH:mm")
+                                </div>
+
+                                <div class="d-flex justify-content-end mt-2">
+                                    <form method="post" class="me-2" asp-page-handler="Feedback">
+                                        <input type="hidden" name="id" value="@t.Id" />
+                                        <input type="hidden" name="isCorrect" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.65rem;">
+                                            Correto (Log)
+                                        </button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Feedback">
+                                        <input type="hidden" name="id" value="@t.Id" />
+                                        <input type="hidden" name="isCorrect" value="false" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.65rem;">
+                                            Incorreto (Log)
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

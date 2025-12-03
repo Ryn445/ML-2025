@@ -1,0 +1,13 @@
+Timestamp,Text,PredictedLabel,Probability,Score,IsUseful
+"2025-11-30 21:17:06","oi","Resolver plano semanal ainda hoje",0.2493024,0.2493024,false
+"2025-11-30 21:17:08","oi","Resolver plano semanal ainda hoje",0.2493024,0.2493024,false
+"2025-11-30 21:17:09","oi","Resolver plano semanal ainda hoje",0.2493024,0.2493024,false
+"2025-12-02 23:35:49","jogar","",0.0077130473,0.0077130473,false
+"2025-12-02 23:35:50","jogar","",0.0077130473,0.0077130473,false
+"2025-12-02 23:35:52","comprar cabo","",0.0077130473,0.0077130473,false
+"2025-12-02 23:35:53","estudar","",0.0077130473,0.0077130473,false
+"2025-12-03 08:46:12","Comprar uma garrafa d'água reutilizável","Media",0.8508351,0.8508351,false
+"2025-12-03 08:46:13","Comprar uma garrafa d'água reutilizável","Media",0.8508351,0.8508351,true
+"2025-12-03 08:46:14","Fazer transfusão de sangue hoje","Alta",0.72714543,0.72714543,false
+"2025-12-03 10:26:23","Jogar video game com amigos no sábado","Baixa",0.42307472,0.42307472,true
+"2025-12-03 10:26:24","Jogar video game com amigos no sábado","Baixa",0.42307472,0.42307472,false
